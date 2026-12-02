@@ -45,7 +45,7 @@ void clearScreen(u_int colorBGR)
 {
     u_char w = screenWidth;
     u_char h = screenHeight;
-    fillRectangle(0, 0, screenWidth + 2, screenHeight + 1, colorBGR);
+    fillRectangle(0, 0, screenWidth, screenHeight, colorBGR);
 }
 
 /** 5x7 font - this function draws background pixels

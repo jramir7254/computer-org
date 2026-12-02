@@ -27,15 +27,17 @@
 /*  Settings                                                        */
 /* ================================================================ */
 
-#define FIX 256                            /* fixed-point: 256 means 1.0 */
-#define COL_WIDTH 2                        /* each ray draws a 2-pixel-wide strip */
+#define FIX 256                            /* Default: 256  | fixed-point: 256 means 1.0 */
+#define COL_WIDTH 2                        /* Default: 2    | each ray draws a 2-pixel-wide strip */
 #define NUM_COLS (screenWidth / COL_WIDTH) /* 64 rays */
 
-#define MOVE_STEP 40  /* 40/256 = ~0.16 cells per update */
-#define TURN_STEP 6   /* 6/256 of a full turn = ~8 degrees */
-#define PLANE_LEN 169 /* 0.66 * 256: field of view (~66 degrees) */
-#define MAX_DDA 64    /* safety limit on grid steps per ray */
-#define INPUT_TICKS 8 /* check buttons every 8 WDT ticks (~30/sec) */
+#define MOVE_STEP 40 /* Default: 40    | 40/256 = ~0.16 cells per update */
+#define TURN_STEP 6  /* Default: 6     | 6/256 of a full turn = ~8 degrees */
+#define PLANE_LEN FIX
+
+/* Default: 169   | 0.66 * 256: field of view (~66 degrees) */
+#define MAX_DDA 64    /* Default: 64    | safety limit on grid steps per ray */
+#define INPUT_TICKS 8 /* Default: 8     | check buttons every 8 WDT ticks (~30/sec) */
 
 #define CEILING_COLOR COLOR_BLACK
 #define FLOOR_COLOR COLOR_CHOCOLATE
@@ -83,8 +85,62 @@ static const uint8_t worldMap[MAP_W][MAP_H] = {
 
 /* Wall type -> color (index 0 unused: 0 means empty space) */
 static const u_int wall_colors[] = {
-    COLOR_YELLOW, COLOR_RED, COLOR_GREEN, COLOR_BLUE, COLOR_WHITE, COLOR_YELLOW};
+    COLOR_BLACK, COLOR_RED, COLOR_GREEN, COLOR_BLUE, COLOR_WHITE, COLOR_YELLOW};
 #define NUM_WALL_COLORS (sizeof(wall_colors) / sizeof(wall_colors[0]))
+
+static const uint8_t gun[25][25] = {
+    {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 4, 3, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 4, 3, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 2, 3, 2, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0, 5, 3, 4, 2, 5, 5, 2, 3, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0, 5, 3, 4, 4, 2, 2, 3, 3, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0, 5, 2, 4, 4, 4, 4, 3, 3, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0, 5, 2, 3, 4, 4, 3, 3, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0, 5, 5, 3, 2, 2, 2, 1, 1, 5, 7, 0, 0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 8, 5, 5, 2, 5, 5, 5, 1, 1, 5, 7, 0, 0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 8, 9, 9, 5, 5, 5, 5, 5, 1, 1, 11, 7, 7, 0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 8, 9, 10, 7, 1, 1, 1, 1, 1, 1, 7, 7, 7, 7, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 8, 9, 10, 10, 10, 7, 6, 6, 6, 6, 7, 8, 8, 7, 7, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 8, 9, 9, 10, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7, 7, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 8, 8, 9, 10, 10, 10, 10, 9, 9, 9, 8, 8, 8, 7, 7, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 8, 8, 7, 9, 10, 9, 9, 9, 9, 8, 8, 8, 8, 7, 7, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 8, 8, 8, 8, 9, 9, 8, 8, 8, 8, 8, 8, 7, 7, 7, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 7, 7, 7, 7, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 4, 4, 3, 4, 4, 3, 4, 7, 7, 7, 7, 7, 4, 4, 3, 4, 3, 0, 0, 0, 0, 0},
+    {0, 0, 0, 4, 4, 4, 3, 3, 3, 2, 7, 7, 7, 7, 2, 3, 4, 4, 4, 3, 3, 0, 0, 0, 0},
+    {0, 0, 4, 4, 4, 3, 3, 3, 2, 2, 2, 2, 2, 2, 3, 3, 4, 4, 3, 3, 2, 2, 0, 0, 0},
+    {0, 3, 4, 4, 3, 3, 3, 2, 2, 2, 2, 2, 3, 3, 3, 4, 4, 4, 3, 4, 4, 3, 2, 0, 0},
+    {0, 3, 4, 3, 3, 3, 2, 2, 2, 2, 3, 3, 3, 4, 4, 4, 3, 3, 4, 4, 3, 3, 2, 2, 0},
+    {2, 4, 4, 3, 3, 2, 2, 2, 3, 3, 3, 4, 4, 3, 3, 3, 3, 4, 3, 3, 3, 2, 2, 2, 2},
+};
+
+/* Hand / brown ramp, darkest to lightest */
+#define COLOR_DEEP_BROWN 0x1169     /* #4A2C10 */
+#define COLOR_DARK_BROWN 0x19CD     /* #6A3A18 */
+#define COLOR_HAND_SHADOW 0x2AD5    /* #A85A28 */
+#define COLOR_HAND 0x43DA           /* #D07840 */
+#define COLOR_HAND_LIGHT 0x64DC     /* #E09860 */
+#define COLOR_HAND_HIGHLIGHT 0x9DDD /* #E8B898 */
+
+static const u_int slime_palette[12] = {
+    WHITE,                // 0  background / transparent
+    BLACK,                // 1  black
+    COLOR_DARK_GRAY,      // 2  dark gray
+    COLOR_MID_GRAY,       // 3  mid gray
+    COLOR_GRAY,           // 4  light gray
+    BLACK,                // 5  near-black (helmet outline)
+    COLOR_DARK_BROWN,     // 6  brown, mouth          (was COLOR_SIENNA)
+    COLOR_HAND_SHADOW,    // 7  dark orange           (was COLOR_CHOCOLATE)
+    COLOR_HAND,           // 8  orange, body          (was COLOR_DARK_ORANGE)
+    COLOR_HAND_LIGHT,     // 9  light orange          (was COLOR_ORANGE)
+    COLOR_HAND_HIGHLIGHT, // 10 peach highlight       (was COLOR_TAN)
+    COLOR_DEEP_BROWN,     // 11 dark brown            (was COLOR_BROWN)
+};
+
+#define SLIME_W 25
+#define SLIME_H 25
 
 /* ================================================================ */
 /*  Fixed-point trig: angles are 0..255 for a full circle            */
@@ -180,12 +236,112 @@ static uint8_t angle = 128; /* facing -X, like the original dir = (-1, 0) */
 
 static int16_t dirX, dirY, planeX, planeY;
 
+// Custom function to reverse a string in place
+void reverse(char *str, int length)
+{
+    int start = 0;
+    int end = length - 1;
+    while (start < end)
+    {
+        char temp = str[start];
+        str[start] = str[end];
+        str[end] = temp;
+        start++;
+        end--;
+    }
+}
+
+// Custom int-to-string function
+char *custom_itoa(int num, char *str)
+{
+    int i = 0;
+    int isNegative = 0;
+
+    // Handle 0 explicitly, otherwise an empty string is generated
+    if (num == 0)
+    {
+        str[i++] = '0';
+        str[i] = '\0';
+        return str;
+    }
+
+    // Handle negative numbers
+    if (num < 0)
+    {
+        isNegative = 1;
+
+        // Handle INT_MIN edge case to prevent overflow when negating
+        if (num == -2147483648)
+        {
+            // Directly copy INT_MIN as a string
+            char *min_str = "-2147483648";
+            while (*min_str)
+            {
+                str[i++] = *min_str++;
+            }
+            str[i] = '\0';
+            return str;
+        }
+
+        num = -num;
+    }
+
+    // Process individual digits from right to left
+    while (num != 0)
+    {
+        int rem = num % 10;
+        str[i++] = rem + '0'; // Convert digit to ASCII character
+        num = num / 10;
+    }
+
+    // Append negative sign if necessary
+    if (isNegative)
+    {
+        str[i++] = '-';
+    }
+
+    str[i] = '\0'; // Null-terminate string
+
+    // Reverse the string since digits were extracted backward
+    reverse(str, i);
+
+    return str;
+}
+
+void drawSlime(u_char col, u_char row, u_char scale)
+{
+    u_char r, c, start, idx;
+
+    for (r = 0; r < SLIME_H; r++)
+    {
+        c = 0;
+        while (c < SLIME_W)
+        {
+            idx = gun[r][c];
+            start = c;
+
+            /* merge a run of same-colored pixels into one rectangle */
+            while (c < SLIME_W && gun[r][c] == idx)
+                c++;
+
+            if (idx != 0)
+            {
+                fillRectangle(col + start * scale, row + r * scale,
+                              (c - start) * scale, scale,
+                              slime_palette[idx]);
+            }
+        }
+    }
+}
+
 static void update_vectors(void)
 {
     dirX = cos8(angle);
     dirY = sin8(angle);
-    planeX = (int16_t)(((int32_t)dirY * PLANE_LEN) >> 8);  /* camera plane: 90 degrees */
+    planeX = (int16_t)(((int32_t)dirY * PLANE_LEN) >> 8); /* camera plane: 90 degrees */
+    // planeX = (int16_t)((dirY * PLANE_LEN) >> 8); /* camera plane: 90 degrees */
     planeY = (int16_t)((-(int32_t)dirX * PLANE_LEN) >> 8); /* from dir, 0.66 long      */
+    // planeY = (int16_t)((-dirX * PLANE_LEN) >> 8); /* from dir, 0.66 long      */
 }
 
 static uint8_t is_wall(int16_t x, int16_t y)
@@ -250,14 +406,36 @@ static void strip(u_char x, u_char y, u_char h, u_int color)
         fillRectangle(x, y, COL_WIDTH, h, color);
 }
 
+/**
+ * @brief
+ *
+ * @note Window refers to planeX and planeY
+ */
 static void render(void)
 {
     for (uint8_t col = 0; col < NUM_COLS; col++)
     {
 
-        /* camera x from -256 (left edge) to +256 (right edge), middle of the column */
+        /*
+
+        @claude: x from -256 (left edge) to +256 (right edge), middle of the column
+
+        @note cam refers to a section of the window
+
+        @example: camX = 2 × (col + 0.5) / 64 − 1
+        - The negative 1 is so the ray goes left or right I think.
+        - Nevermind its so that range goes back to -1 - 0 - 1
+        - col + 0.5 is to get the middle of the strip
+        - The 2 is so that section scale matches window scale
+        -
+
+        */
         int16_t camX = (int16_t)((((int32_t)col * 2 + 1) * FIX) / NUM_COLS) - FIX;
 
+        /**
+         * @brief camX is where on the window and ray x and y are the actual position coords.
+         *
+         */
         int16_t rayX = dirX + (int16_t)(((int32_t)planeX * camX) >> 8);
         int16_t rayY = dirY + (int16_t)(((int32_t)planeY * camX) >> 8);
 
@@ -339,6 +517,39 @@ static void render(void)
         strip(x, top, wall, color);
         strip(x, top + wall, screenHeight - top - wall, FLOOR_COLOR);
     }
+
+    drawSlime(screenWidth / 3, screenHeight - 50, 2);
+
+    // char angle_buffer[16];
+    // char posx_buffer[16];
+    // char posy_buffer[16];
+    // char dirx_buffer[16];
+    // char diry_buffer[16];
+    // char planex_buffer[16];
+    // char planey_buffer[16];
+    // // snprintf(buffer, sizeof(buffer), "%d", angle);
+
+    // custom_itoa(angle, angle_buffer);
+    // custom_itoa((int)posX, posx_buffer);
+    // custom_itoa((int)posY, posy_buffer);
+    // custom_itoa((int)dirX, dirx_buffer);
+    // custom_itoa((int)dirY, diry_buffer);
+    // custom_itoa((int)planeX, planex_buffer);
+    // custom_itoa((int)planeY, planey_buffer);
+
+    // // Now your custom string can be passed safely to your display function
+    // drawString5x7(10, 10, angle_buffer, COLOR_YELLOW, COLOR_BLUE);
+
+    // drawString5x7(10, 20, posx_buffer, COLOR_YELLOW, COLOR_BLUE);
+    // drawString5x7(40, 20, posy_buffer, COLOR_YELLOW, COLOR_BLUE);
+
+    // drawString5x7(10, 30, dirx_buffer, COLOR_YELLOW, COLOR_BLUE);
+    // drawString5x7(40, 30, diry_buffer, COLOR_YELLOW, COLOR_BLUE);
+
+    // drawString5x7(10, 40, planex_buffer, COLOR_YELLOW, COLOR_BLUE);
+    // drawString5x7(40, 40, planey_buffer, COLOR_YELLOW, COLOR_BLUE);
+    // drawString5x7(10, 10, "angle: " + angle, COLOR_YELLOW, COLOR_BLUE);
+    // drawString5x7(30, 20, (char *)dirY, COLOR_BLACK, COLOR_RED);
 }
 
 /* ================================================================ */
@@ -356,6 +567,8 @@ int main(void)
     P2DIR &= ~SWITCHES; /* buttons: inputs with pull-ups, polled */
     P2REN |= SWITCHES;
     P2OUT |= SWITCHES;
+
+    clearScreen(COLOR_BLACK);
 
     for (uint8_t c = 0; c < NUM_COLS; c++)
         last_top[c] = 0xFF; /* force every column to draw the first time */

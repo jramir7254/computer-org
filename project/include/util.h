@@ -21,7 +21,8 @@ typedef unsigned char u_char;
 typedef unsigned int u_int;
 #endif
 
-extern const uint8_t font_5x7[96][5];
+#define FONT_GLYPHS 59 /* font_5x7 holds ' ' .. 'Z' only (drawChar5x7() draws others as ' ') */
+extern const uint8_t font_5x7[FONT_GLYPHS][5];
 extern const uint8_t font_8x12[95][12];
 extern const unsigned int font_11x16[95][11]; /* must match font-11x16.c exactly */
 
@@ -73,7 +74,18 @@ void lcd_writeColor(uint16_t colorBGR);
  */
 void lcd_fillArea(uint16_t colorBGR, uint8_t width, uint8_t height);
 
+/** Write the same color to the next count pixels of the current area.
+ *  Call lcd_setArea() first; call it several times to paint bands.
+ *
+ *  \param colorBGR The color in BGR
+ *  \param count Number of pixels
+ */
+void lcd_streamColor(uint16_t colorBGR, uint16_t count);
+
 #define rgb2bgr(val) ((((val) << 11) & 0xf800) | ((val) & 0x7e0) | (((val) >> 11) & 0x1f))
+
+/* The LCD wants colors as BGR 5-6-5. This builds one from normal 0-255 R, G, B. */
+#define BGR(r, g, b) ((((b) >> 3) << 11) | (((g) >> 2) << 5) | ((r) >> 3))
 
 /** Colors */
 #define BLACK 0x0000

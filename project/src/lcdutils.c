@@ -18,6 +18,8 @@
  *   3. lcd_setArea() skips the column window or the row window when it is
  *      the same as the last call (the screen remembers it).
  *   4. New lcd_fillArea(): one color, many pixels, no per-pixel function call.
+ *   5. New lcd_streamColor(): like lcd_fillArea() but for any number of
+ *      pixels, so one area can be painted in several color bands.
  *
  *  Rule that keeps this correct: the D/C pin may only change after every
  *  byte has completely left (spi_finish()), because the screen reads D/C
@@ -128,8 +130,10 @@ ALWAYS_INLINE void spi_finish(void)
         ; /**< ...and finished shifting out */
 }
 
-/** Make sure the D/C pin says "data" (changes it only if needed). */
-ALWAYS_INLINE void data_mode(void)
+/** Make sure the D/C pin says "data" (changes it only if needed). Not
+ *  inlined: it runs once per area or command, never per pixel, and one copy
+ *  is smaller than one in every caller. */
+static __attribute__((noinline)) void data_mode(void)
 {
     if (!dc_is_data)
     {
@@ -171,6 +175,32 @@ void lcd_fillArea(uint16_t colorBGR, uint8_t width, uint8_t height)
     }
 }
 
+/** Send the same color to the next count pixels of the current area.
+ *  Unlike lcd_fillArea() it does not have to cover the whole area, so
+ *  several calls in a row can paint one area in bands (e.g. a raycaster
+ *  column: ceiling, wall, floor) after a single lcd_setArea(). */
+void lcd_streamColor(uint16_t colorBGR, uint16_t count)
+{
+    /* The color's high byte: swpb swaps the two bytes in one instruction,
+       where >> 8 is a helper call's 8-step loop on this chip (and the game
+       calls this more than a thousand times a frame) */
+#ifdef __MSP430__
+    uint16_t sw = colorBGR;
+    __asm__("swpb %0" : "+r"(sw));
+    uint8_t hi = sw;
+#else
+    uint8_t hi = colorBGR >> 8;
+#endif
+    uint8_t lo = colorBGR;
+
+    data_mode();
+    while (count--)
+    {
+        spi_put(hi);
+        spi_put(lo);
+    }
+}
+
 /** Write command to LCD (private) */
 void _writeCommand(uint8_t command)
 {
@@ -193,6 +223,20 @@ void _delay(uint8_t x10ms)
     }
 }
 
+/** One window command (CASET or PASET) and its first and last line, each
+ *  sent as 2 bytes, high byte 0. D/C is set to "data" once for all 4 bytes.
+ *  Always inlined: a call here would sit under lcd_setArea() on the game's
+ *  deepest stack path. */
+ALWAYS_INLINE void send_window(uint8_t command, uint8_t first, uint8_t last)
+{
+    _writeCommand(command);
+    data_mode();
+    spi_put(0);
+    spi_put(first);
+    spi_put(0);
+    spi_put(last);
+}
+
 /** Set area to draw to.
  *  Skips the column window and/or the row window if it is the same as last
  *  time. The "start writing" command (RAMWR) is always sent: it moves the
@@ -202,21 +246,13 @@ void lcd_setArea(uint8_t colStart, uint8_t rowStart, uint8_t colEnd, uint8_t row
 {
     if (!area_known || colStart != area_col0 || colEnd != area_col1)
     {
-        _writeCommand(CASETP);
-        lcd_writeData(0);
-        lcd_writeData(colStart);
-        lcd_writeData(0);
-        lcd_writeData(colEnd);
+        send_window(CASETP, colStart, colEnd);
         area_col0 = colStart;
         area_col1 = colEnd;
     }
     if (!area_known || rowStart != area_row0 || rowEnd != area_row1)
     {
-        _writeCommand(PASETP);
-        lcd_writeData(0);
-        lcd_writeData(rowStart);
-        lcd_writeData(0);
-        lcd_writeData(rowEnd);
+        send_window(PASETP, rowStart, rowEnd);
         area_row0 = rowStart;
         area_row1 = rowEnd;
     }

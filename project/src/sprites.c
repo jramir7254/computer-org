@@ -153,4 +153,145 @@ const Sprite zombie_sprite = {
     ZOMBIE_SPRITE_H,
     21,
     &zombie_sprite_mask[0][0],
-    zombie_sprite_palette};
+    zombie_sprite_palette,
+    GLOW(7) | GLOW(8)}; /* the eyes glow: they stay bright in the fog */
+
+/* The other zombie kinds (main.c's start_round()): the same picture in their
+   own colors. The runner wears a red track top and black track pants, and
+   its eyes glow red. */
+static const uint16_t runner_palette[21] = {
+    WHITE,             //  0: transparent
+    BLACK,             //  1: black (mouth, shoes)
+    Z2_SKIN_EDGE,      //  2: skin edge
+    Z2_SKIN_SHADOW,    //  3: skin shadow
+    Z2_SKIN,           //  4: skin
+    Z2_SKIN_LIGHT,     //  5: skin light
+    Z2_SKIN_HIGHLIGHT, //  6: skin highlight
+    BGR(255, 90, 72),  //  7: eye glow core, red
+    BGR(200, 20, 20),  //  8: eye glow, deep red
+    Z2_HAIR,           //  9: hair / shoes / belt
+    Z2_BONE,           // 10: bone / teeth
+    Z2_BLOOD_DARK,     // 11: dark blood
+    Z2_BLOOD,          // 12: blood
+    BGR(72, 12, 16),   // 13: track top edge
+    BGR(124, 20, 28),  // 14: track top shadow
+    BGR(180, 32, 42),  // 15: track top, red
+    BGR(220, 64, 72),  // 16: track top light
+    BGR(18, 18, 22),   // 17: track pants edge
+    BGR(36, 36, 44),   // 18: track pants shadow
+    BGR(54, 54, 64),   // 19: track pants, black
+    BGR(76, 76, 88)    // 20: track pants light
+};
+
+const Sprite runner_sprite = {ZOMBIE_SPRITE_W, ZOMBIE_SPRITE_H, 21, &zombie_sprite_mask[0][0],
+                              runner_palette, GLOW(7) | GLOW(8)};
+
+/* The brute wears an orange prison jumpsuit, top and bottom; its skin has gone
+   green, and its eyes glow green. */
+static const uint16_t brute_palette[21] = {
+    WHITE,              //  0: transparent
+    BLACK,              //  1: black (mouth, shoes)
+    BGR(36, 46, 36),    //  2: skin edge, green-gray
+    BGR(70, 88, 68),    //  3: skin shadow
+    BGR(102, 122, 98),  //  4: skin
+    BGR(134, 152, 130), //  5: skin light
+    BGR(164, 180, 156), //  6: skin highlight
+    BGR(192, 255, 100), //  7: eye glow core, green
+    BGR(56, 192, 32),   //  8: eye glow, deep green
+    Z2_HAIR,            //  9: hair / shoes / belt
+    Z2_BONE,            // 10: bone / teeth
+    Z2_BLOOD_DARK,      // 11: dark blood
+    Z2_BLOOD,           // 12: blood
+    BGR(88, 36, 8),     // 13: jumpsuit edge
+    BGR(140, 60, 12),   // 14: jumpsuit shadow
+    BGR(204, 92, 20),   // 15: jumpsuit, orange
+    BGR(236, 124, 44),  // 16: jumpsuit light
+    BGR(88, 36, 8),     // 17: jumpsuit edge (the legs)
+    BGR(140, 60, 12),   // 18: jumpsuit shadow
+    BGR(184, 80, 16),   // 19: jumpsuit, a little darker below the belt
+    BGR(216, 106, 32)   // 20: jumpsuit light
+};
+
+const Sprite brute_sprite = {ZOMBIE_SPRITE_W, ZOMBIE_SPRITE_H, 21, &zombie_sprite_mask[0][0],
+                             brute_palette, GLOW(7) | GLOW(8)};
+
+/* The boss (every 10th round, alone) wears a warden's violet coat and
+   trousers; its skin has gone a cold corpse blue, and its eyes glow ice white
+   and cyan. */
+static const uint16_t boss_palette[21] = {
+    WHITE,              //  0: transparent
+    BLACK,              //  1: black (mouth, shoes)
+    BGR(38, 44, 60),    //  2: skin edge, corpse blue
+    BGR(78, 90, 116),   //  3: skin shadow
+    BGR(112, 126, 152), //  4: skin
+    BGR(144, 158, 182), //  5: skin light
+    BGR(176, 188, 208), //  6: skin highlight
+    BGR(224, 255, 255), //  7: eye glow core, ice white
+    BGR(40, 200, 240),  //  8: eye glow, cyan
+    Z2_HAIR,            //  9: hair / shoes / belt
+    Z2_BONE,            // 10: bone / teeth
+    Z2_BLOOD_DARK,      // 11: dark blood
+    Z2_BLOOD,           // 12: blood
+    BGR(52, 14, 70),    // 13: coat edge
+    BGR(88, 26, 118),   // 14: coat shadow
+    BGR(128, 40, 170),  // 15: coat, violet
+    BGR(166, 76, 208),  // 16: coat light
+    BGR(36, 10, 50),    // 17: trousers edge
+    BGR(62, 18, 86),    // 18: trousers shadow
+    BGR(92, 28, 124),   // 19: trousers, dark violet
+    BGR(122, 48, 158)   // 20: trousers light
+};
+
+const Sprite boss_sprite = {ZOMBIE_SPRITE_W, ZOMBIE_SPRITE_H, 21, &zombie_sprite_mask[0][0],
+                            boss_palette, GLOW(7) | GLOW(8)};
+
+/* ================================================================ */
+/*  Island prison props (8 x 8, one shared palette)                 */
+/* ================================================================ */
+
+/* One palette shared by the world props. 0 = transparent.
+   Which colors glow is set per sprite, in its glow mask. */
+const uint16_t world_palette[WORLD_PALETTE_SIZE + 3] = {
+    0,
+    BGR(64, 68, 76),    /* 1 iron                        */
+    BGR(128, 134, 144), /* 2 iron, lit edge              */
+    BGR(255, 196, 92),  /* 3 lamp glass (glows)          */
+    BGR(255, 244, 200), /* 4 lamp flame (glows)          */
+    BGR(92, 64, 36),    /* 5 crate frame: dark wood      */
+    BGR(142, 106, 62),  /* 6 crate boards                */
+    BGR(188, 150, 96),  /* 7 crate brace: light wood     */
+    BGR(130, 92, 10),   /* 8 power-up crate frame: gold  */
+    BGR(232, 180, 40),  /* 9 power-up crate boards       */
+    BGR(255, 244, 160), /* 10 power-up crate brace       */
+};
+
+static const uint8_t lamp_px[8 * 8] = { /* an iron lamp post with a lantern on top */
+    0, 0, 0, 2, 2, 0, 0, 0,
+    0, 0, 1, 2, 2, 1, 0, 0,
+    0, 0, 3, 4, 4, 3, 0, 0,
+    0, 0, 3, 4, 4, 3, 0, 0,
+    0, 0, 1, 2, 2, 1, 0, 0,
+    0, 0, 0, 1, 2, 0, 0, 0,
+    0, 0, 0, 1, 2, 0, 0, 0,
+    0, 0, 1, 1, 2, 2, 0, 0,
+};
+
+static const uint8_t crate_px[8 * 8] = { /* a wooden supply crate, braced corner to corner */
+    5, 5, 5, 5, 5, 5, 5, 5,
+    5, 7, 6, 6, 6, 6, 7, 5,
+    5, 6, 7, 6, 6, 7, 6, 5,
+    5, 6, 6, 7, 7, 6, 6, 5,
+    5, 6, 6, 7, 7, 6, 6, 5,
+    5, 6, 7, 6, 6, 7, 6, 5,
+    5, 7, 6, 6, 6, 6, 7, 5,
+    5, 5, 5, 5, 5, 5, 5, 5,
+};
+
+const Sprite lamp_sprite = {8, 8, WORLD_PALETTE_SIZE, lamp_px, world_palette,
+                            GLOW(3) | GLOW(4)}; /* the lantern shines through the fog */
+const Sprite crate_sprite = {8, 8, WORLD_PALETTE_SIZE, crate_px, world_palette};
+
+/* A power-up (main.c): the crate in gold, glowing. Its picture only uses
+   colors 5..7, so its palette is world_palette from entry 3 on: 5..7 are
+   entries 8..10. */
+const Sprite pickup_sprite = {8, 8, WORLD_PALETTE_SIZE, crate_px, world_palette + 3, GLOW(5) | GLOW(6) | GLOW(7)};

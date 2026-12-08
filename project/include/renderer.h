@@ -3,7 +3,8 @@
 #include "stdint.h"
 #include "sprites.h"
 
-void render_strip(uint8_t x, uint8_t y, uint8_t h, uint16_t color);
-void render_sprite(uint8_t col, uint8_t row, const Sprite *sprite, uint8_t scale);
+/* One raycaster column (COL_WIDTH wide, the 3D view's VIEW_H rows): ceiling,
+   wall, then floor, sent as one LCD area. top + wall <= VIEW_H. */
+void render_column(uint8_t x, uint8_t top, uint8_t wall, uint16_t color);
 
 #endif

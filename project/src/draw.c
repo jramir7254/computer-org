@@ -53,7 +53,10 @@ void clearScreen(uint16_t colorBGR)
 void drawChar5x7(uint8_t rcol, uint8_t rrow, char c,
                  uint16_t fgColorBGR, uint16_t bgColorBGR)
 {
-    const unsigned char *glyph = font_5x7[(uint8_t)(c - 0x20)]; /* this letter's 5 columns */
+    uint8_t k = (uint8_t)(c - 0x20);
+    if (k >= FONT_GLYPHS)
+        k = 0;                                /* past 'Z' (or a control code): a blank */
+    const unsigned char *glyph = font_5x7[k]; /* this letter's 5 columns */
     uint8_t bit = 0x01;
     uint8_t row, col;
 
